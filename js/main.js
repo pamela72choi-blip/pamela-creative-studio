@@ -344,56 +344,42 @@ document.querySelectorAll('video source[src^="assets/videos/"]').forEach((source
   source.parentElement.load();
 });
 
-// Open portfolio videos from static preview images.
+// Keep each video in its cover's layout slot, including at narrower viewports.
+let restoreActivePreview;
 document.querySelectorAll("[data-video-preview]").forEach((trigger) => {
   trigger.addEventListener("click", () => {
-    const localSource = trigger.dataset.videoPreview;
-    const videoSource = localSource.startsWith("assets/videos/")
-      ? `${r2VideoBaseUrl}/${localSource.replace("assets/videos/", "")}`
-      : localSource;
-    const label = trigger.getAttribute("aria-label") || "播放作品影片";
-    const modal = document.createElement("div");
-    modal.className = "product-modal";
-    modal.innerHTML = `
-      <div class="product-modal__dialog video-modal__dialog" role="dialog" aria-modal="true" aria-label="${label}">
-        <button class="product-modal__close" type="button" aria-label="關閉">×</button>
-        <div class="product-modal__content video-modal__content">
-          <video controls autoplay playsinline controlsList="nodownload">
-            <source src="${videoSource}" type="video/mp4">
-            您的瀏覽器不支援影片播放。
-          </video>
-        </div>
-      </div>`;
+    restoreActivePreview?.();
+    const cover = trigger.querySelector("img");
+    const bounds = trigger.getBoundingClientRect();
+    const video = document.createElement("video");
+    video.className = trigger.className;
+    video.style.cssText = trigger.style.cssText;
+    video.style.aspectRatio = bounds.width + " / " + bounds.height;
+    video.style.objectFit = "contain";
+    video.controls = true;
+    video.playsInline = true;
+    video.poster = cover.currentSrc || cover.src;
+    video.setAttribute("controlsList", "nodownload");
+    video.setAttribute("aria-label", trigger.getAttribute("aria-label"));
+    video.src = trigger.dataset.videoPreview.replace(/^assets\/videos\//, r2VideoBaseUrl + "/");
 
-    const video = modal.querySelector("video");
-    const dialog = modal.querySelector(".video-modal__dialog");
-    video.addEventListener("loadedmetadata", () => {
-      if (!video.videoWidth || !video.videoHeight) return;
-      const viewportPadding = 60;
-      const availableWidth = Math.max(240, window.innerWidth - viewportPadding);
-      const availableHeight = Math.max(240, window.innerHeight - viewportPadding);
-      const aspectRatio = video.videoWidth / video.videoHeight;
-      dialog.style.width = `${Math.min(900, availableWidth, availableHeight * aspectRatio)}px`;
-    }, { once: true });
-    const close = () => {
+    const restore = () => {
+      if (!video.isConnected) return;
+      const hadFocus = document.activeElement === video;
       video.pause();
+      video.replaceWith(trigger);
       video.removeAttribute("src");
-      video.querySelector("source")?.removeAttribute("src");
       video.load();
-      document.removeEventListener("keydown", handleKeydown);
-      modal.remove();
-      trigger.focus();
+      restoreActivePreview = undefined;
+      if (hadFocus) trigger.focus({ preventScroll: true });
     };
-    const handleKeydown = (event) => { if (event.key === "Escape") close(); };
-
-    modal.querySelector(".product-modal__close").addEventListener("click", close);
-    modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
-    document.addEventListener("keydown", handleKeydown);
-    document.body.append(modal);
-    modal.querySelector(".product-modal__close").focus();
+    restoreActivePreview = restore;
+    video.addEventListener("ended", restore, { once: true });
+    trigger.replaceWith(video);
+    video.focus({ preventScroll: true });
+    video.play().catch(restore);
   });
 });
-
 // Swipeable, keyboard-accessible book-style gallery on the About page.
 const flipbook = document.querySelector("[data-flipbook]");
 if (flipbook) {
