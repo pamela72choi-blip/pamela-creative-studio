@@ -47,7 +47,13 @@ html.is-loading .about-page__title,html.is-loading .about-page__intro,html.is-lo
   .about-profile { align-items: end; }
   .about-profile p:last-child { margin-bottom: 0; }
 }
-.about-page__video { margin-top: 40px; }
+.about-page__video { position: relative; width: min(576px, 100%); margin: 40px auto 0; }
+.about-page__video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.about-page__video button { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; cursor: pointer; }
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .about-page__video { animation-delay: .35s; }
+  .about-page__video.is-waiting { animation-play-state: paused; }
+}
 .about-page__video + .about-page__skills { margin-top: 40px; }
 </style></head>
   <body>
@@ -59,10 +65,11 @@ html.is-loading .about-page__title,html.is-loading .about-page__intro,html.is-lo
     <main><section class="about-page page-shell">
       <h1 class="about-heading" aria-label="設計跨 AI 世代，持續進化"><img class="about-heading__first" src="about/heading-design-ai-20261028.png" alt="" width="1267" height="525"><img class="about-heading__second" src="about/heading-evolution-20261028.png" alt="" width="691" height="372"></h1>
       <div class="about-page__intro"><div><p>我從沒有AI時代的手繪插畫、平面設計，到至今有AI協助的電商美編設計、商品上架，甚至可以架一個形象網站。已有二十多年相關設計經驗。</p><p>多元風格曾跨越不少產品，基本上只要公司要求我都會配合改變調整風格。</p><p>這個網頁裡面作品大部分都是之前公司或接案，都是一層一層圖層去設計，也有近期依公司要求快速用AI生成的平面設計和AI短影音。</p></div></div>
-      <div class="about-page__video project-videos__stack">
-        <button class="project-detail-trigger video-preview" type="button" data-video-preview="https://pub-a2157632985d4f04aa1c42a87810a69a.r2.dev/about-pamela.mp4" aria-label="播放 Pamela 的影片《從手繪到 AI》">
-          <img src="about/from-sketch-to-ai.webp" alt="從手繪到 AI" width="1152" height="648" decoding="async">
-        </button>
+      <div class="about-page__video">
+        <video controls playsinline preload="none" poster="about/from-sketch-to-ai.webp" width="1280" height="720" aria-label="Pamela 的影片《從手繪到 AI》">
+          <source src="about/from-sketch-to-ai.mp4" type="video/mp4">
+        </video>
+        <button hidden type="button" aria-label="播放 Pamela 的影片《從手繪到 AI》"></button>
       </div>
       <div class="about-page__skills"><article><h2>商品內容企劃美編</h2><ul><li>商品詳情敘述撰寫</li><li>商品詳情圖排版</li><li>商品圖拍攝、修圖</li><li>商品開箱影片拍攝、後製</li><li>商品使用教學</li></ul></article><article><h2>印刷排版設計</h2><ul><li>型錄、海報、小冊子、書籍</li><li>各式盒型包裝設計</li><li>特殊形狀貼標、貼紙設計</li><li>盒型結構的刀模設計</li></ul></article><article><h2>網頁前端設計</h2><ul><li>HTML／CSS 網頁切版基礎</li><li>AI快速生成網頁基本架構</li><li>WIX實作經驗</li><li>略懂WordPress及Figma基本概念</li></ul></article><article><h2>多媒體設計</h2><ul><li>Procreate 插畫速寫</li><li>Photoshop、Illustrator、Canva 美編排版工具</li><li>CapCut、Premiere、After Effects 影片後製</li><li>ChatGPT構圖生成及Grok影片動態生成</li><li>影片、動畫腳本策劃</li></ul></article></div>
       <section class="about-profile" aria-labelledby="about-profile-title">
@@ -77,9 +84,29 @@ html.is-loading .about-page__title,html.is-loading .about-page__intro,html.is-lo
     </section></main>
     <div data-site-footer></div>
   <script>
-// Use the H.264 copy when the browser cannot decode the original MPEG-4 Part 2 stream.
-if (!document.createElement('video').canPlayType('video/mp4; codecs="mp4v.20.9"')) {
-  document.querySelector('.about-page__video button').dataset.videoPreview = 'about/from-sketch-to-ai.mp4';
+const videoBlock = document.querySelector('.about-page__video');
+const player = videoBlock.querySelector('video');
+const playButton = videoBlock.querySelector('button');
+player.controls = false;
+playButton.hidden = false;
+playButton.addEventListener('click', () => {
+  playButton.hidden = true;
+  player.controls = true;
+  player.focus({ preventScroll: true });
+  player.play().catch(() => {
+    player.controls = false;
+    playButton.hidden = false;
+    playButton.focus({ preventScroll: true });
+  });
+});
+if ('IntersectionObserver' in window && matchMedia('(max-width: 700px) and (prefers-reduced-motion: no-preference)').matches) {
+  videoBlock.classList.add('is-waiting');
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .4) return;
+    videoBlock.classList.remove('is-waiting');
+    observer.disconnect();
+  }, { threshold: .4 });
+  observer.observe(videoBlock);
 }
 (() => {
   const profile = document.querySelector('.about-profile');
