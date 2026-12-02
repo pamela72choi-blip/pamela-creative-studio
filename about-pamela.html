@@ -76,6 +76,10 @@ html.is-loading .about-page__title,html.is-loading .about-page__intro,html.is-lo
     </section></main>
     <div data-site-footer></div>
   <script>
+// Use the H.264 copy when the browser cannot decode the original MPEG-4 Part 2 stream.
+if (!document.createElement('video').canPlayType('video/mp4; codecs="mp4v.20.9"')) {
+  document.querySelector('.about-page__video button').dataset.videoPreview = 'about/from-sketch-to-ai.mp4';
+}
 (() => {
   const profile = document.querySelector('.about-profile');
   if (!profile || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
