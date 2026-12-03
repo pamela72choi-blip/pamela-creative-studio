@@ -42,9 +42,9 @@ const navigationGroups = [
     ["牆壁大圖設計", "wall-design.html"],
   ]],
   ["影音製作", [
+    ["影片剪輯後製", "video-production.html"],
     ["教學影片", "tutorial-videos.html"],
     ["國小互動教學動畫", "elementary-school-teaching-animation.html"],
-    ["影片剪輯後製", "video-production.html"],
     ["AI 短影音", "short-form-videos.html"],
   ]],
   ["其他", [
